@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class MessageRepository {
-final String baseUrl = 'http://169.254.180.125:3000/messages';
+final String baseUrl = 'http://192.168.0.105:3000/messages';
 
   Future<void> addMessage(String content) async {
     final response = await http.post(

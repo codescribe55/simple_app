@@ -8,7 +8,7 @@ class AuthRepository {
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
   // ✅ Only base URL — not the full path
-  static const String baseUrl = "http://169.254.180.125:3000";
+  static const String baseUrl = "http://192.168.0.105:3000";
 
   /// Send OTP using Firebase Authentication
   Future<void> sendOtp(String phoneNumber) async {
