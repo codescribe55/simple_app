@@ -11,6 +11,7 @@ import 'bloc/message_bloc/message_bloc.dart';
 import 'data/message_repository.dart';
 import 'data/auth_repository.dart';
 import 'presentation/screens/message_screen.dart';
+import 'presentation/screens/name_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,7 +63,8 @@ class MyApp extends StatelessWidget {
                 if (snapshot.data == true) {
                   return MessageScreen();
                 } else {
-                  return const SplashScreenUI();
+                  // return const SplashScreenUI();
+                  return const NameScreen();
                 }
               },
             ),
