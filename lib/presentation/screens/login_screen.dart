@@ -144,6 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             TextField(
                               controller: phoneController,
                               keyboardType: TextInputType.phone,
+                              maxLength: 10,
                               decoration: InputDecoration(
                                 hintText: "+91 XXXXXXXXXX",
                                 prefixIcon: const Icon(Icons.phone),
