@@ -19,7 +19,7 @@ class CommonCardComponent extends StatelessWidget {
       color: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(5.r),
-        side: BorderSide(
+        side: const BorderSide(
           color: AppColour.hkmUdaipur,
         ),
       ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:simple/presentation/screens/login_screen.dart';
+import 'package:simple/presentation/screens/signup_screen.dart';
 
 class SplashScreenUI extends StatefulWidget {
   const SplashScreenUI({super.key});
@@ -16,7 +16,7 @@ class _SplashScreenUIState extends State<SplashScreenUI> {
     Future.delayed(const Duration(seconds: 3), () {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => LoginScreen()),
+        MaterialPageRoute(builder: (context) => const SignupScreen()),
       );
     });
   }

@@ -1,19 +1,27 @@
-import 'package:equatable/equatable.dart';
+abstract class AuthEvent {}
 
-abstract class AuthEvent extends Equatable {
-  const AuthEvent();
-  @override
-  List<Object?> get props => [];
+class SignUpEvent extends AuthEvent {
+  final String phone;
+  final String mpin;
+  final String? fullName;
+
+  SignUpEvent(
+    this.fullName, {
+    required this.phone,
+    required this.mpin,
+  });
 }
 
-class SendOtpEvent extends AuthEvent {
-  final String phoneNumber;
-  const SendOtpEvent(this.phoneNumber);
+class LoginWithMpinEvent extends AuthEvent {
+  final String phone;
+  final String mpin;
+
+  LoginWithMpinEvent({
+    required this.phone,
+    required this.mpin,
+  });
 }
 
-class VerifyOtpEvent extends AuthEvent {
-  final String otp;
-  const VerifyOtpEvent(this.otp);
-}
+class ValidateSessionEvent extends AuthEvent {}
 
 class LogoutEvent extends AuthEvent {}

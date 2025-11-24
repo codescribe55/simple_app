@@ -4,36 +4,30 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:simple/bloc/auth_bloc/bloc/auth_bloc.dart';
+import 'package:simple/bloc/leaderboard_bloc/leaderboard_bloc.dart';
+import 'package:simple/data/leaderboard_repository.dart';
 import 'package:simple/firebase_options.dart';
-import 'package:simple/presentation/screens/login_screen.dart';
+import 'package:simple/presentation/screens/dashboard/dashboard_screen.dart';
 import 'package:simple/presentation/screens/splash_screen.dart';
-import 'bloc/message_bloc/message_bloc.dart';
-import 'data/message_repository.dart';
 import 'data/auth_repository.dart';
-import 'presentation/screens/message_screen.dart';
-import 'presentation/screens/name_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   FirebaseAuth.instance.setSettings(forceRecaptchaFlow: true);
 
-  final messageRepo = MessageRepository();
   final authRepo = AuthRepository();
 
   runApp(MyApp(
-    messageRepository: messageRepo,
     authRepository: authRepo,
   ));
 }
 
 class MyApp extends StatelessWidget {
-  final MessageRepository messageRepository;
   final AuthRepository authRepository;
 
   const MyApp({
     super.key,
-    required this.messageRepository,
     required this.authRepository,
   });
 
@@ -46,8 +40,8 @@ class MyApp extends StatelessWidget {
       builder: (context, child) {
         return MultiBlocProvider(
           providers: [
-            BlocProvider(create: (_) => MessageBloc(messageRepository)),
             BlocProvider(create: (_) => AuthBloc(authRepository)),
+            BlocProvider(create: (_) => LeaderboardBloc(LeaderboardRepository(), repository: LeaderboardRepository())),
           ],
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
@@ -61,10 +55,10 @@ class MyApp extends StatelessWidget {
                 }
                 // If logged in, go to Message screen; otherwise Splash/Login
                 if (snapshot.data == true) {
-                  return MessageScreen();
+                  return const DashboardScreen();
                 } else {
-                  // return const SplashScreenUI();
-                  return const NameScreen();
+                  return const SplashScreenUI();
+                  // return const DashboardScreen();
                 }
               },
             ),

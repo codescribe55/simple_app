@@ -1,94 +1,107 @@
 import 'dart:convert';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:simple/services/base_url.dart';
 
 class AuthRepository {
-  final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
-  // ✅ Only base URL — not the full path
-  static const String baseUrl = "http://192.168.0.105:3000";
 
-  /// Send OTP using Firebase Authentication
-  Future<void> sendOtp(String phoneNumber) async {
-    if (!phoneNumber.startsWith('+')) {
-      phoneNumber = '+91$phoneNumber';
-    }
+  Future<bool> signUp({
+    required String phone,
+    required String mpin,
+    String? fullName,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse("$baseUrl/auth/register"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "phone": phone,
+          "mpin": mpin,
+          "full_name": fullName,
+        }),
+      );
 
-    print("📤 Sending OTP to $phoneNumber");
+      final data = jsonDecode(response.body);
 
-    await _firebaseAuth.verifyPhoneNumber(
-      phoneNumber: phoneNumber,
-      timeout: const Duration(seconds: 60),
-      verificationCompleted: (PhoneAuthCredential credential) async {
-        print("✅ Auto verification completed");
-        await _firebaseAuth.signInWithCredential(credential);
-      },
-      verificationFailed: (FirebaseAuthException e) {
-        print("❌ Verification failed: ${e.message}");
-        throw Exception(e.message ?? "OTP verification failed");
-      },
-      codeSent: (String verificationId, int? resendToken) async {
-        print("📨 OTP sent successfully!");
-        await _storage.write(key: 'verificationId', value: verificationId);
-      },
-      codeAutoRetrievalTimeout: (String verificationId) async {
-        print("⌛ Auto retrieval timeout");
-        await _storage.write(key: 'verificationId', value: verificationId);
-      },
-    );
-  }
+      if (response.statusCode == 200 && data["success"] == true) {
+        // No token returned during registration → only create user
+        return true;
+      }
 
-  /// Verify OTP and authenticate with backend
-  Future<bool> verifyOtp(String otp) async {
-    final verificationId = await _storage.read(key: 'verificationId');
-    if (verificationId == null) throw Exception("No verification ID found — please resend OTP");
-
-    print("🔐 Verifying OTP...");
-
-    final credential = PhoneAuthProvider.credential(
-      verificationId: verificationId,
-      smsCode: otp,
-    );
-
-    final userCredential = await _firebaseAuth.signInWithCredential(credential);
-    final idToken = await userCredential.user?.getIdToken();
-    print("🔥 Firebase ID Token: $idToken");
-
-    if (idToken == null) throw Exception("Failed to get Firebase ID Token");
-
-    print("✅ Firebase sign-in successful. Sending token to backend...");
-
-    // ✅ Correct endpoint now
-    final response = await http.post(
-      Uri.parse('$baseUrl/auth/login'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({'idToken': idToken}),
-    );
-
-    print("🌐 Backend response: ${response.body}");
-
-    final data = jsonDecode(response.body);
-
-    if (response.statusCode == 200 && data['success'] == true) {
-      await _storage.write(key: 'sessionToken', value: data['sessionToken']);
-      await _storage.write(key: 'expiresAt', value: data['expiresAt']);
-      print("🟢 Session saved successfully!");
-      return true;
-    } else {
-      throw Exception(data['message'] ?? 'Login failed');
+      throw Exception(data["message"] ?? "Sign up failed");
+    } catch (e) {
+      rethrow;
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // 🔵 LOGIN (phone + mpin)
+  // ---------------------------------------------------------------------------
+  Future<bool> loginWithMpin({
+    required String phone,
+    required String mpin,
+  }) async {
+    try {
+      final response = await http.post(
+        Uri.parse("$baseUrl/auth/login"),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "phone": phone,
+          "mpin": mpin,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data["success"] == true) {
+        await _storage.write(key: 'token', value: data["token"]);
+        await _storage.write(key: 'user_id', value: data["user"]["user_id"].toString());
+        await _storage.write(key: 'phone', value: data["user"]["phone"]);
+        await _storage.write(key: 'full_name', value: data["user"]["full_name"]);
+        return true;
+      }
+
+      throw Exception(data["message"] ?? "Invalid phone or MPIN");
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 🔵 Validate stored session
+  // ---------------------------------------------------------------------------
+  Future<bool> validateSession() async {
+    try {
+      final token = await _storage.read(key: "token");
+      if (token == null) return false;
+
+      final response = await http.get(
+        Uri.parse("$baseUrl/auth/validate-session"),
+        headers: {"Authorization": "Bearer $token"},
+      );
+
+      final data = jsonDecode(response.body);
+
+      return data["success"] == true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 🔵 Check Login Status
+  // ---------------------------------------------------------------------------
   Future<bool> isLoggedIn() async {
-    final token = await _storage.read(key: 'sessionToken');
+    final token = await _storage.read(key: 'token');
     return token != null;
   }
 
+  // ---------------------------------------------------------------------------
+  // 🔵 Logout
+  // ---------------------------------------------------------------------------
   Future<void> logout() async {
-    await _firebaseAuth.signOut();
     await _storage.deleteAll();
-    print("👋 User logged out successfully");
   }
 }

@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
 class NameRepository {
-  static const String baseUrl = "http://10.58.236.3:3000/auth/register-name";
+  static const String baseUrl = "http://192.168.1.9:3000/auth/register-name";
 
   /// Sends username + idToken to backend
   Future<bool> registerUserName(String username) async {

@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:simple/presentation/screens/dashboard/dashboard_screen.dart';
+import 'package:simple/presentation/screens/signup_screen.dart';
 import 'package:simple/presentation/widgets/custom_text_widget.dart';
 import 'package:simple/services/app_colour.dart';
-import 'package:simple/bloc/auth_bloc/bloc/auth_bloc.dart';
-import 'package:simple/bloc/auth_bloc/bloc/auth_event.dart';
-import 'package:simple/bloc/auth_bloc/bloc/auth_state.dart';
 import '../../services/strings.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_card_widget.dart';
-import 'otp_screen.dart';
+import 'package:simple/bloc/auth_bloc/bloc/auth_bloc.dart';
+import 'package:simple/bloc/auth_bloc/bloc/auth_event.dart';
+import 'package:simple/bloc/auth_bloc/bloc/auth_state.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -19,21 +20,29 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController phoneController = TextEditingController();
-  bool isPhoneNotEmpty = false;
+  final TextEditingController mpinController = TextEditingController();
+
+  bool isInputValid = false;
 
   @override
   void initState() {
     super.initState();
-    phoneController.addListener(() {
-      setState(() {
-        isPhoneNotEmpty = phoneController.text.trim().isNotEmpty;
-      });
+    phoneController.addListener(_validate);
+    mpinController.addListener(_validate);
+  }
+
+  void _validate() {
+    setState(() {
+      isInputValid =
+          phoneController.text.trim().isNotEmpty &&
+          mpinController.text.trim().length == 4;
     });
   }
 
   @override
   void dispose() {
     phoneController.dispose();
+    mpinController.dispose();
     super.dispose();
   }
 
@@ -48,19 +57,26 @@ class _LoginScreenState extends State<LoginScreen> {
             end: Alignment.bottomCenter,
           ),
         ),
+
         child: BlocConsumer<AuthBloc, AuthState>(
           listener: (context, state) {
-            if (state is OtpSent) {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => OtpScreen()),
-              );
-            } else if (state is AuthError) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(state.message)),
-              );
+            /// 🔥 NAVIGATION LOGIC HERE
+            if (state is AuthAuthenticated) {
+              Navigator.pushAndRemoveUntil(
+  context,
+  MaterialPageRoute(builder: (_) => const DashboardScreen()),
+  (route) => false, 
+);
+
+            }
+
+            /// ❌ SHOW ERROR
+            if (state is AuthError) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(state.message)));
             }
           },
+
           builder: (context, state) {
             return Center(
               child: SingleChildScrollView(
@@ -69,6 +85,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
+                      /// IMAGE
                       CircleAvatar(
                         radius: 90,
                         backgroundColor: Colors.white.withOpacity(0.2),
@@ -78,7 +95,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           width: 300,
                         ),
                       ),
+
                       const SizedBox(height: 30),
+
+                      /// WELCOME
                       const CustomTextWidget(
                         Strings.welcomeHKM,
                         style: TextStyle(
@@ -87,21 +107,29 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: Colors.white,
                         ),
                       ),
+
                       const SizedBox(height: 8),
+
                       const CustomTextWidget(
-                        Strings.loginWithPhone,
+                        "Login with Phone & MPIN",
                         style: TextStyle(
                           fontSize: 16,
                           color: Colors.white70,
                         ),
                       ),
+
                       const SizedBox(height: 40),
+
+                      /// CARD UI
                       CommonCardComponent(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 30),
+                          horizontal: 20,
+                          vertical: 30,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            /// PHONE
                             const CustomTextWidget(
                               Strings.phoneNumber,
                               style: TextStyle(
@@ -110,35 +138,77 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color: AppColour.textColor,
                               ),
                             ),
+
                             const SizedBox(height: 10),
+
                             TextField(
-                              keyboardType: TextInputType.phone,
                               controller: phoneController,
+                              keyboardType: TextInputType.phone,
                               decoration: InputDecoration(
                                 hintText: "+91 XXXXXXXXXX",
                                 prefixIcon: const Icon(Icons.phone),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                focusedBorder: OutlineInputBorder(
+                              ),
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            /// MPIN
+                            TextField(
+                              controller: mpinController,
+                              obscureText: true,
+                              maxLength: 4,
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                hintText: "Enter 4-digit MPIN",
+                                prefixIcon: const Icon(Icons.lock),
+                                counterText: "",
+                                border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: AppColour.hkmUdaipur,
-                                    width: 2,
-                                  ),
                                 ),
                               ),
                             ),
+
                             const SizedBox(height: 25),
+
+                            /// LOGIN BUTTON
                             CustomButton(
-                              label: Strings.getOtp,
+                              label: "Login",
+                              isEnabled: isInputValid,
                               isLoading: state is AuthLoading,
-                              isEnabled: isPhoneNotEmpty,
                               onPressed: () {
+                                /// IMPORTANT: NO NAVIGATION HERE
                                 context.read<AuthBloc>().add(
-                                      SendOtpEvent(phoneController.text.trim()),
-                                    );
+                                  LoginWithMpinEvent(
+                                    phone: phoneController.text.trim(),
+                                    mpin: mpinController.text.trim(),
+                                  ),
+                                );
                               },
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            /// SIGNUP OPTION
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pushReplacement(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const SignupScreen(),
+                                  ),
+                                );
+                              },
+                              child: const Center(
+                                child: Text(
+                                  "Don't have an account? Sign up",
+                                  style: TextStyle(
+                                    color: AppColour.hkmUdaipur,
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),

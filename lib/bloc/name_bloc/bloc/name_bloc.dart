@@ -20,7 +20,7 @@ class NameBloc extends Bloc<NameEvent, NameState> {
       if (success) {
         emit(NameSuccess());
       } else {
-        emit(NameFailure("Failed to save name"));
+        emit(const NameFailure("Failed to save name"));
       }
     } catch (e) {
       emit(NameFailure(e.toString()));
